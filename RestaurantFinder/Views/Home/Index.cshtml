@@ -1,0 +1,78 @@
+@model RestaurantFinder.Models.DashboardViewModel
+@{
+    ViewData["Title"] = "Dashboard";
+}
+
+<h2>Dashboard</h2>
+
+<div class="row mb-4">
+    <div class="col-md-4">
+        <div class="card text-white bg-primary">
+            <div class="card-body text-center">
+                <h3>@Model.TotalRestaurants</h3>
+                <p class="card-text">Restaurants</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card text-white bg-success">
+            <div class="card-body text-center">
+                <h3>@Model.TotalReviews</h3>
+                <p class="card-text">Reviews</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card text-white bg-info">
+            <div class="card-body text-center">
+                <h3>@Model.TotalCategories</h3>
+                <p class="card-text">Categories</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-6">
+        <h4>Statistics by Category (Aggregation)</h4>
+        <table class="table table-striped">
+            <thead>
+                <tr>
+                    <th>Category</th>
+                    <th>Count</th>
+                    <th>Avg Rating</th>
+                    <th>Avg Price</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var stat in Model.StatsByCategory)
+                {
+                    <tr>
+                        <td>@stat.CategoryName</td>
+                        <td>@stat.Count</td>
+                        <td>@stat.AvgRating</td>
+                        <td>
+                            @for (int i = 0; i < (int)stat.AvgPrice; i++) { <text>$</text> }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+    <div class="col-md-6">
+        <h4>Top 5 Rated Restaurants</h4>
+        <div class="list-group">
+            @foreach (var r in Model.TopRated)
+            {
+                <a asp-controller="Restaurants" asp-action="Details" asp-route-id="@r.Id" class="list-group-item list-group-item-action">
+                    <div class="d-flex w-100 justify-content-between">
+                        <h5 class="mb-1">@r.Name</h5>
+                        <span class="badge bg-warning text-dark">@r.Rating &#9733;</span>
+                    </div>
+                    <p class="mb-1">@r.Cuisine &mdash; @r.CategoryName</p>
+                    <small class="text-muted">@r.Address</small>
+                </a>
+            }
+        </div>
+    </div>
+</div>

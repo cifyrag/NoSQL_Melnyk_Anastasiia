@@ -1,0 +1,31 @@
+@model List<RestaurantFinder.Models.Restaurant>
+@{
+    ViewData["Title"] = "Map";
+}
+
+<h2>Restaurant Map</h2>
+<div id="map" style="height: 600px; border-radius: 8px;"></div>
+
+@section Scripts {
+<script>
+    var map = L.map('map').setView([50.4501, 30.5234], 13);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        attribution: '&copy; OpenStreetMap'
+    }).addTo(map);
+
+    var restaurants = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.Select(r => new {
+        r.Name, r.Address, r.Cuisine, r.Rating, r.Id,
+        Lat = r.Location.Coordinates[1],
+        Lng = r.Location.Coordinates[0],
+        LocationDescription = r.Location.Description
+    })));
+
+    restaurants.forEach(function(r) {
+        var popup = '<b>' + r.Name + '</b><br/>' + r.Cuisine +
+            '<br/>Rating: ' + r.Rating + ' &#9733;';
+        if (r.LocationDescription) popup += '<br/><i>' + r.LocationDescription + '</i>';
+        popup += '<br/><a href="/Restaurants/Details/' + r.Id + '">Details</a>';
+        L.marker([r.Lat, r.Lng]).addTo(map).bindPopup(popup);
+    });
+</script>
+}

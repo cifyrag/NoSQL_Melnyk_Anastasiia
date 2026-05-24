@@ -1,0 +1,99 @@
+@model RestaurantFinder.Models.Restaurant
+@{
+    ViewData["Title"] = Model.Name;
+    var reviews = ViewBag.Reviews as List<RestaurantFinder.Models.Review> ?? new();
+}
+
+<div class="row">
+    <div class="col-md-8">
+        <h2>@Model.Name</h2>
+        <table class="table">
+            <tr><th>Category</th><td>@Model.CategoryName</td></tr>
+            <tr><th>Cuisine</th><td>@Model.Cuisine</td></tr>
+            <tr><th>Address</th><td>@Model.Address</td></tr>
+            <tr><th>Phone</th><td>@(Model.Phone ?? "N/A")</td></tr>
+            <tr><th>Website</th><td>@(Model.Website ?? "N/A")</td></tr>
+            <tr><th>Rating</th><td>@Model.Rating &#9733;</td></tr>
+            <tr><th>Price Level</th><td>@(new string('$', Model.PriceLevel))</td></tr>
+            <tr><th>Coordinates</th><td>@Model.Location.Coordinates[1], @Model.Location.Coordinates[0]</td></tr>
+            @if (!string.IsNullOrEmpty(Model.Location.Description))
+            {
+                <tr><th>Location Info</th><td>@Model.Location.Description</td></tr>
+            }
+            <tr><th>Created</th><td>@Model.CreatedAt.ToString("yyyy-MM-dd HH:mm")</td></tr>
+        </table>
+
+        <div class="mb-3">
+            <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-warning">Edit</a>
+            <a asp-action="Index" class="btn btn-secondary">Back to List</a>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div id="detailMap" style="height: 300px; border-radius: 8px;"></div>
+    </div>
+</div>
+
+<hr/>
+
+<h4>Reviews (@reviews.Count)</h4>
+
+<form asp-controller="Reviews" asp-action="Create" method="post" class="card card-body mb-3">
+    @Html.AntiForgeryToken()
+    <input type="hidden" name="RestaurantId" value="@Model.Id" />
+    <div class="row g-2">
+        <div class="col-md-3">
+            <input type="text" name="AuthorName" class="form-control" placeholder="Your Name" required />
+        </div>
+        <div class="col-md-2">
+            <select name="Rating" class="form-select" required>
+                <option value="">Rating</option>
+                @for (int i = 5; i >= 1; i--)
+                {
+                    <option value="@i">@i &#9733;</option>
+                }
+            </select>
+        </div>
+        <div class="col-md-5">
+            <input type="text" name="Text" class="form-control" placeholder="Your review..." required />
+        </div>
+        <div class="col-md-2">
+            <button type="submit" class="btn btn-primary w-100">Add</button>
+        </div>
+    </div>
+</form>
+
+@foreach (var review in reviews)
+{
+    <div class="card mb-2">
+        <div class="card-body py-2">
+            <div class="d-flex justify-content-between">
+                <div>
+                    <strong>@review.AuthorName</strong>
+                    <span class="badge bg-warning text-dark ms-2">@review.Rating &#9733;</span>
+                </div>
+                <div>
+                    <small class="text-muted me-2">@review.CreatedAt.ToString("yyyy-MM-dd")</small>
+                    <form asp-controller="Reviews" asp-action="Delete" method="post" class="d-inline">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="id" value="@review.Id" />
+                        <input type="hidden" name="restaurantId" value="@Model.Id" />
+                        <button class="btn btn-sm btn-outline-danger">&#10005;</button>
+                    </form>
+                </div>
+            </div>
+            <p class="mb-0 mt-1">@review.Text</p>
+        </div>
+    </div>
+}
+
+@section Scripts {
+<script>
+    var map = L.map('detailMap').setView([@Model.Location.Coordinates[1], @Model.Location.Coordinates[0]], 15);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        attribution: '&copy; OpenStreetMap'
+    }).addTo(map);
+    L.marker([@Model.Location.Coordinates[1], @Model.Location.Coordinates[0]])
+        .addTo(map)
+        .bindPopup('<b>@Html.Raw(Model.Name.Replace("'", "\\'"))</b><br/>@Html.Raw(Model.Address.Replace("'", "\\'"))@(string.IsNullOrEmpty(Model.Location.Description) ? "" : "<br/><i>" + Html.Raw(Model.Location.Description.Replace("'", "\\'")) + "</i>")');
+</script>
+}

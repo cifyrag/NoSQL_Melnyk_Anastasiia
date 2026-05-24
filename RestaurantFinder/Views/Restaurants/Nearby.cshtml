@@ -1,0 +1,108 @@
+@model RestaurantFinder.Models.NearbySearchViewModel
+@{
+    ViewData["Title"] = "Nearby Restaurants";
+}
+
+<h2>Find Nearby Restaurants</h2>
+
+<form method="post" class="card card-body mb-4">
+    @Html.AntiForgeryToken()
+    <div class="row g-2 align-items-end">
+        <div class="col-md-3">
+            <label class="form-label">Latitude</label>
+            <input asp-for="Latitude" type="number" step="any" class="form-control" value="@(Model.Latitude != 0 ? Model.Latitude : 50.4501)" />
+        </div>
+        <div class="col-md-3">
+            <label class="form-label">Longitude</label>
+            <input asp-for="Longitude" type="number" step="any" class="form-control" value="@(Model.Longitude != 0 ? Model.Longitude : 30.5234)" />
+        </div>
+        <div class="col-md-3">
+            <label class="form-label">Radius (km)</label>
+            <input asp-for="RadiusKm" type="number" step="0.5" min="0.5" max="100" class="form-control" />
+        </div>
+        <div class="col-md-3">
+            <button type="submit" class="btn btn-primary w-100">Search</button>
+        </div>
+    </div>
+    <div id="pickMap" style="height: 300px; border-radius: 8px; margin-top: 15px;"></div>
+    <small class="text-muted">Click on the map to set your location</small>
+</form>
+
+@if (Model.Restaurants.Any())
+{
+    <h4>Found: @Model.Restaurants.Count restaurants within @Model.RadiusKm km</h4>
+    <div id="resultMap" style="height: 400px; border-radius: 8px; margin-bottom: 15px;"></div>
+
+    <table class="table table-striped">
+        <thead>
+            <tr>
+                <th>Name</th>
+                <th>Cuisine</th>
+                <th>Rating</th>
+                <th>Address</th>
+                <th>Location Info</th>
+                <th></th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var r in Model.Restaurants)
+            {
+                <tr>
+                    <td>@r.Name</td>
+                    <td>@r.Cuisine</td>
+                    <td>@r.Rating &#9733;</td>
+                    <td>@r.Address</td>
+                    <td>@(r.Location.Description ?? "—")</td>
+                    <td><a asp-action="Details" asp-route-id="@r.Id" class="btn btn-sm btn-outline-primary">Details</a></td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}
+
+@section Scripts {
+<script>
+    var lat = @(Model.Latitude != 0 ? Model.Latitude : 50.4501);
+    var lng = @(Model.Longitude != 0 ? Model.Longitude : 30.5234);
+
+    var pickMap = L.map('pickMap').setView([lat, lng], 12);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '&copy; OpenStreetMap' }).addTo(pickMap);
+    var marker = L.marker([lat, lng], { draggable: true }).addTo(pickMap);
+
+    pickMap.on('click', function(e) {
+        marker.setLatLng(e.latlng);
+        document.getElementById('Latitude').value = e.latlng.lat.toFixed(6);
+        document.getElementById('Longitude').value = e.latlng.lng.toFixed(6);
+    });
+    marker.on('dragend', function() {
+        var pos = marker.getLatLng();
+        document.getElementById('Latitude').value = pos.lat.toFixed(6);
+        document.getElementById('Longitude').value = pos.lng.toFixed(6);
+    });
+
+    @if (Model.Restaurants.Any())
+    {
+        <text>
+        var resultMap = L.map('resultMap').setView([lat, lng], 13);
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '&copy; OpenStreetMap' }).addTo(resultMap);
+
+        L.circle([lat, lng], { radius: @(Model.RadiusKm * 1000), color: 'blue', fillOpacity: 0.1 }).addTo(resultMap);
+        L.marker([lat, lng]).addTo(resultMap).bindPopup('Your location');
+
+        var results = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.Restaurants.Select(r => new {
+            r.Name, r.Address, r.Rating, r.Id,
+            Lat = r.Location.Coordinates[1],
+            Lng = r.Location.Coordinates[0],
+            LocationDescription = r.Location.Description
+        })));
+
+        results.forEach(function(r) {
+            var popup = '<b>' + r.Name + '</b><br/>Rating: ' + r.Rating;
+            if (r.LocationDescription) popup += '<br/><i>' + r.LocationDescription + '</i>';
+            popup += '<br/><a href="/Restaurants/Details/' + r.Id + '">Details</a>';
+            L.marker([r.Lat, r.Lng]).addTo(resultMap).bindPopup(popup);
+        });
+        </text>
+    }
+</script>
+}
